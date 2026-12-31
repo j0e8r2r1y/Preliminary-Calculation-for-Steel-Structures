@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>鋼構初算｜光電棚架</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.6 system-ui,
+          "Microsoft JhengHei",
+          sans-serif;
+        color: #192f47;
+        background: #f0f4f8;
+        font-variant-numeric: tabular-nums;
+      }
+      header,
+      .row,
+      nav,
+      label,
+      .stat,
+      summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      header {
+        background: #132c47;
+        color: white;
+        padding: 15px 3%;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 19px;
+        letter-spacing: 0.05em;
+      }
+      h1 i {
+        display: inline-block;
+        border-block: 4px solid #48dfc3;
+        line-height: 16px;
+        margin-right: 13px;
+        color: #48dfc3;
+        font: 900 19px/16px monospace;
+        width: 23px;
+        text-align: center;
+      }
+      header small {
+        color: #96b5d0;
+        letter-spacing: 1px;
+        margin-left: 12px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        border: 1px solid #ced9e6;
+        border-radius: 7px;
+        background: white;
+        padding: 7px 10px;
+        min-width: 0;
+      }
+      button,
+      select,
+      summary {
+        cursor: pointer;
+      }
+      button:hover,
+      button.active {
+        background: #e2edff;
+        color: #195bc3;
+        border-color: #8cb6f5;
+      }
+      header button {
+        background: #233f5b;
+        border-color: #48637c;
+        color: white;
+      }
+      nav {
+        margin: 20px auto 15px;
+        width: 95%;
+        flex-wrap: wrap;
+      }
+      nav select {
+        font-weight: 650;
+      }
+      main {
+        width: 95%;
+        margin: auto;
+        display: grid;
+        grid-template-columns: 300px minmax(0, 1fr) 307px;
+        gap: 16px;
+        align-items: start;
+        max-width: 1800px;
+      }
+      article,
+      aside,
+      details {
+        border: 1px solid #dce4ed;
+        border-radius: 13px;
+        background: white;
+        overflow: hidden;
+        margin-bottom: 15px;
+        box-shadow: 0 3px 9px #233a5210;
+      }
+      h2,
+      summary,
+      .pad {
+        padding: 15px 18px;
+      }
+      h2,
+      summary {
+        font-size: 16px;
+        font-weight: 700;
+        border-bottom: 1px solid #e8edf2;
+      }
+      summary:after {
+        content: "＋";
+        color: #366da8;
+      }
+      details[open] summary:after {
+        content: "−";
+      }
+      label {
+        margin: 0 0 11px;
+        font-size: 13px;
+      }
+      label:last-child {
+        margin-bottom: 0;
+      }
+      label span {
+        position: relative;
+        width: 52%;
+      }
+      input {
+        width: 100%;
+        padding-right: 48px;
+        font-weight: 600;
+      }
+      label small {
+        position: absolute;
+        right: 8px;
+        top: 8px;
+        pointer-events: none;
+      }
+      label select {
+        max-width: 66%;
+        font-size: 13px;
+      }
+      input[type="number"] {
+        appearance: textfield;
+      }
+      input::-webkit-inner-spin-button {
+        appearance: none;
+      }
+      small,
+      p {
+        color: #597086;
+        font-size: 12px;
+      }
+      p {
+        margin: 8px 0;
+      }
+      h3 {
+        font-size: 14px;
+      }
+      canvas {
+        width: 100%;
+        height: clamp(305px, 29vw, 460px);
+        display: block;
+        background:
+          radial-gradient(#cfddeb 0.8px, transparent 0.9px) 0 0/17px 17px,
+          #f7fafc;
+      }
+      .legend {
+        justify-content: center;
+        font-size: 12px;
+        flex-wrap: wrap;
+        color: #50677c;
+      }
+      .legend b {
+        border-left: 10px solid;
+        padding-left: 6px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        white-space: nowrap;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: right;
+        padding: 10px;
+        border-bottom: 1px solid #e6ecf2;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+        padding-left: 16px;
+      }
+      th {
+        background: #f7f9fc;
+        color: #5b7085;
+        font-weight: 500;
+      }
+      .scroll {
+        overflow: auto;
+      }
+      .stat {
+        padding: 13px 0;
+        border-bottom: 1px solid #e3ebf2;
+      }
+      .stat strong {
+        font-size: 19px;
+      }
+      .stat small {
+        font-weight: 400;
+      }
+      .note,
+      .warn,
+      .bad,
+      .good {
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 13px;
+        margin: 9px 0;
+      }
+      .note {
+        background: #ecf3ff;
+        color: #245997;
+      }
+      .warn {
+        background: #fff4da;
+        color: #88500d;
+      }
+      .bad {
+        background: #ffe7e6;
+        color: #a22631;
+      }
+      .good {
+        background: #e2f7f0;
+        color: #08674f;
+      }
+      .hero {
+        background: #153955;
+        color: white;
+        padding: 18px;
+      }
+      .hero strong {
+        font-size: 30px;
+        display: block;
+      }
+      .hero small {
+        color: #b9d7eb;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      footer {
+        margin: 20px 3%;
+        color: #597086;
+        font-size: 12px;
+      }
+      @media (max-width: 1120px) {
+        main {
+          grid-template-columns: 280px minmax(0, 1fr);
+        }
+        aside {
+          grid-column: 2;
+        }
+        form {
+          grid-row: span 2;
+        }
+      }
+      @media (max-width: 760px) {
+        main {
+          display: flex;
+          flex-direction: column;
+          gap: 0;
+        }
+        main > * {
+          width: 100%;
+        }
+        header small {
+          display: none;
+        }
+        h1 {
+          font-size: 16px;
+        }
+        nav select {
+          width: 100%;
+        }
+        nav label {
+          width: 100%;
+          margin: 0;
+        }
+        nav label select {
+          max-width: 79%;
+        }
+        .row {
+          flex-wrap: wrap;
+        }
+        canvas {
+          height: 280px;
+        }
+      }
+      @media print {
+        header,
+        nav,
+        main {
+          display: block;
+          width: 100%;
+          color: #132c47;
+          background: white;
+        }
+        button {
+          display: none;
+        }
+        form {
+          columns: 2;
+        }
+        details,
+        article,
+        aside {
+          break-inside: avoid;
+          box-shadow: none;
+        }
+        canvas {
+          height: 300px;
+        }
+        * {
+          print-color-adjust: exact;
+        }
+      }
+      #preset {
+        max-width: 100%;
+        width: 230px;
+      }
+      nav label {
+        margin: 0;
+      }
+      @page {
+        size: A4;
+        margin: 10mm;
+      }
+      @media print {
+        body {
+          background: white;
+          font-size: 11px;
+        }
+        header,
+        nav {
+          display: flex;
+          padding: 0;
+          margin: 0 0 6px;
+        }
+        summary,
+        h2,
+        h3,
+        .pad,
+        .hero {
+          font-size: 12px;
+          padding: 4px 8px;
+        }
+        label,
+        input,
+        select,
+        label select,
+        small,
+        p,
+        .note,
+        .warn,
+        .bad,
+        .good,
+        th,
+        td {
+          font-size: 10px;
+          line-height: 1.35;
+          margin: 2px 0;
+          padding: 2px 4px;
+        }
+        label small {
+          top: 0;
+        }
+        input {
+          padding-right: 42px;
+        }
+        details,
+        article,
+        aside {
+          margin-bottom: 6px;
+        }
+        canvas {
+          height: 215px;
+        }
+        #results {
+          break-before: page;
+        }
+        #checks {
+          columns: 2;
+        }
+        #checks .pad {
+          padding: 0 5px;
+        }
+        .stat,
+        .note,
+        .warn,
+        .bad,
+        .good {
+          break-inside: avoid;
+          padding: 4px;
+        }
+        .stat strong,
+        .hero strong {
+          font-size: 13px;
+        }
+        footer {
+          font-size: 10px;
+          margin: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1><i>Ⅰ</i>光電棚架・鋼構初算 <small>STEEL / V1.0</small></h1>
+      <button id="print">列印報表</button>
+    </header>
+    <nav>
+      <label>構架範例<select id="preset"></select></label>
+      <div class="row">
+        <span id="state"></span><button id="reset">重設本跨</button>
+      </div>
+    </nav>
+    <main>
+      <form id="settings"></form>
+      <section>
+        <article>
+          <div class="row pad">
+            <h3>單跨構架示意</h3>
+            <div id="views">
+              <button class="active">立體</button> <button>平面</button>
+              <button>剖面</button>
+            </div>
+          </div>
+          <canvas
+            id="drawing"
+            aria-label="依輸入尺寸繪製的單跨鋼構模型"
+          ></canvas>
+          <div class="row pad legend">
+            <b style="border-color: #2563ce">H 型鋼梁</b
+            ><b style="border-color: #344e68">H 型鋼柱</b
+            ><b style="border-color: #009880">C 型鋼</b
+            ><span id="spacing"></span>
+          </div>
+        </article>
+        <div id="results"></div>
+      </section>
+      <aside>
+        <h2>即時檢核</h2>
+        <div id="checks" aria-live="polite"></div>
+      </aside>
+    </main>
+    <footer>
+      V1.0　單跨選材初估　•　構架穩定、接頭、基礎、耐風及耐震須另行驗算。報表會列出所有輸入與試算假設。
+    </footer>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const presets = [
+        ["A 區雙斜", 12.15, 5],
+        ["A 區雙斜", 11.85, 5],
+        ["A 區雙斜", 11.55, 5],
+        ["B 區單斜", 5.4, 5],
+        ["B 區單斜", 5.4, 4.4],
+      ];
+      presets.forEach(([name, x, y], i) =>
+        $("preset").add(new Option(name + "　" + x + " × " + y + " m", i)),
+      );
+      const H = [
+        "200×100×5.5×8",
+        "250×125×6×9",
+        "300×150×6.5×9",
+        "350×175×7×11",
+        "400×200×8×13",
+        "450×200×9×14",
+      ];
+      const C = [
+        "100×50×20×2.3",
+        "125×50×20×2.3",
+        "150×65×20×2.3",
+        "150×65×20×3",
+        "200×75×20×3",
+        "200×75×20×3.2",
+      ];
+      const groups = [
+        [
+          "構架尺寸",
+          [
+            ["roof", "屋面", ["雙斜", "單斜"]],
+            ["x", "梁向柱距 X", "m", 12.15, 0.2, 50],
+            ["y", "構架間距 Y", "m", 5, 0.2, 30],
+            ["height", "低側柱頂高", "m", 3, 0.5, 20],
+            ["angle", "屋面傾角", "°", 5, 0, 45],
+            ["width", "C 鋼分擔寬度", "m", 0.954, 0.01, 6],
+            ["limit", "C 鋼跨度上限", "m", 6, 0.1, 30],
+          ],
+          "預設柱頂高 3 m、分擔寬度 0.954 m 與 B 區坡度 5° 為假設。圖中 C 鋼按坡面等分示意，實際支點須另核對。",
+        ],
+        [
+          "鋼材與變形",
+          [
+            ["beam", "主梁 H", H],
+            ["col", "鋼柱 H", H],
+            ["purlin", "檁條 C", C],
+            ["fy", "SN400YB Fy", "MPa", 250, 1, 1000],
+            ["cfy", "黑鐵 C 鋼 Fy", "MPa", "", 1, 1000],
+            ["ratio", "撓度限值 L /", "", 240, 1, 2000],
+          ],
+          "斷面單位 mm。L/240 為可調比較值。C 鋼強度依材料證明填入。",
+        ],
+        [
+          "屋面荷重",
+          [
+            ["dead", "平均靜載重", "kgf/m²", 28, 0, 5000],
+            ["live", "長期活載重", "kgf/m²", 30, 0, 5000],
+            ["build", "施工活載重", "kgf/m²", 70, 0, 5000],
+            ["weight", "鋼材自重", ["已含於平均值", "另外計入"]],
+          ],
+          "按水平投影面積輸入。請確認平均值涵蓋範圍，避免遺漏或重算。",
+        ],
+        [
+          "抗風與耐震",
+          [
+            ["speed", "17 級參考風速", "m/s", 61.2, 0, 150],
+            ["down", "主架下壓", "kPa", "", 0, 100],
+            ["up", "主架風吸", "kPa", "", 0, 100],
+            ["localDown", "檁條下壓", "kPa", "", 0, 100],
+            ["localUp", "檁條風吸", "kPa", "", 0, 100],
+            ["ex", "地震力 X", "kN", "", 0, 100000],
+            ["ey", "地震力 Y", "kN", "", 0, 100000],
+          ],
+          "風速僅算動壓。各風壓請填未因數化、水平投影面積上的垂直淨風壓絕對值。地震力供紀錄，未分配至構件。",
+        ],
+        [
+          "接合與支撐",
+          [
+            ["brace", "側向支撐", ["待確認", "兩向有支撐", "缺少有效支撐"]],
+            ["joint", "屋脊剛度", ["待確認", "可傳彎矩", "鉸接"]],
+            ["span", "C 鋼接續", ["待確認", "單跨", "搭接連跨"]],
+          ],
+          "梁柱及柱腳鉸接。雙斜屋脊採焊接鋼板對鎖。此區僅提示模型適用性。",
+        ],
+      ];
+      function reset() {
+        const i = +$("preset").value;
+        const [, x, y] = presets[i];
+        const values = {
+          x,
+          y,
+          roof: i < 3 ? 0 : 1,
+          beam: i < 3 ? 1 : 0,
+          col: i < 3 ? 1 : 0,
+          purlin: 3,
+        };
+        $("settings").innerHTML = groups
+          .map(
+            ([title, fields, help], n) =>
+              `<details ${n < 2 ? "open" : ""}><summary>${title}</summary><div class="pad">${fields
+                .map(([id, label, unit, initial, min, max]) => {
+                  const value = values[id] ?? initial ?? 0;
+                  const control = Array.isArray(unit)
+                    ? `<select id="${id}">${unit.map((name, k) => `<option value="${k}" ${k === value ? "selected" : ""}>${name}</option>`).join("")}</select>`
+                    : `<span><input type="number" step="any" id="${id}" value="${value}" min="${min}" max="${max}" ${initial === "" ? 'placeholder="待填"' : "required"}><small>${unit}</small></span>`;
+                  return "<label>" + label + control + "</label>";
+                })
+                .join("")}<p>${help}</p></div></details>`,
+          )
+          .join("");
+        $("state").textContent = "範例參數";
+        update();
+      }
+
+      // Sharp-corner rectangles, dimensions in mm. Use the gross section only.
+      function section(size, isC = false) {
+        const [h, b, webOrLip, t] = size.split("×").map(Number);
+        const web = isC ? t : webOrLip;
+        const lip = isC ? webOrLip - t : 0;
+        const area = web * (h - 2 * t) + 2 * b * t + 2 * lip * t;
+        const ix =
+          (b * h ** 3 -
+            (b - web) * (h - 2 * t) ** 3 +
+            t * ((h - 2 * t) ** 3 - (h - 2 * t - 2 * lip) ** 3)) /
+          12;
+        return { area, ix, sx: (ix * 2) / h, mass: area * 0.00785 };
+      }
+      const gravity = 0.00980665;
+      const fmt = (value, n = 2) => value.toFixed(n);
+      function simple(w, length, s) {
+        const moment = (w * length ** 2) / 8;
+        return {
+          w,
+          moment,
+          reaction: (w * length) / 2,
+          stress: (Math.abs(moment) * 1e6) / s.sx,
+          delta:
+            (5 * Math.abs(w) * (length * 1000) ** 4) / (384 * 200000 * s.ix),
+        };
+      }
+      function calculate(v) {
+        const beam = section(H[v.beam]),
+          col = section(H[v.col]),
+          purlin = section(C[v.purlin], true);
+        const slope = 1 / Math.cos((v.angle * Math.PI) / 180);
+        const g = v.weight * gravity;
+        const dead = v.dead * gravity;
+        const area = v.x * v.y;
+        const cases = [
+          ["一般使用", v.live * gravity],
+          ["施工", v.build * gravity],
+          ["下壓", v.down, v.localDown],
+          ["風吸", v.up, v.localUp],
+        ];
+        const rows = cases.map(([name, main, local = main]) => {
+          const sign = name === "風吸" ? -1 : 1;
+          const b =
+            main === null
+              ? null
+              : simple(
+                  (dead + sign * main + (purlin.mass * g) / v.width) * v.y +
+                    beam.mass * g * slope,
+                  v.x,
+                  beam,
+                );
+          const c =
+            local === null
+              ? null
+              : simple(
+                  (dead + sign * local) * v.width + purlin.mass * g,
+                  v.y,
+                  purlin,
+                );
+          const tall =
+            v.height + (v.roof ? v.x * Math.tan((v.angle * Math.PI) / 180) : 0);
+          const base = b
+            ? [
+                b.reaction + col.mass * g * v.height,
+                b.reaction + col.mass * g * tall,
+              ]
+            : [];
+          return { name, b, c, base };
+        });
+        return { area, rows, beam, col, purlin };
+      }
+      function table(head, body) {
+        return (
+          '<div class="scroll"><table><thead><tr>' +
+          head.map((h) => "<th>" + h + "</th>").join("") +
+          "</tr></thead><tbody>" +
+          body
+            .map(
+              (row) =>
+                "<tr>" +
+                row.map((x) => "<td>" + x + "</td>").join("") +
+                "</tr>",
+            )
+            .join("") +
+          "</tbody></table></div>"
+        );
+      }
+      function render(v, data) {
+        const { rows, area, beam, col, purlin } = data;
+        const parts = [
+          ["主梁", "b", v.x, v.fy],
+          ["檁條", "c", v.y, v.cfy],
+        ];
+        const stat = (name, value, unit) =>
+          `<div class="stat"><span>${name}</span><strong>${value} <small>${unit}</small></strong></div>`;
+        const msg = (style, value) => `<div class="${style}">${value}</div>`;
+        const checks = [];
+        const tables = parts.map(([name, key, length, fy]) => {
+          const available = rows.filter((r) => r[key]);
+          const worst = available.reduce((a, b) =>
+            a[key].delta >= b[key].delta ? a : b,
+          );
+          const { delta, stress } = worst[key];
+          const limit = (length * 1000) / v.ratio;
+          checks.push(
+            stat(name + "最大撓度", fmt(delta), "mm"),
+            msg(
+              delta > limit ? "bad" : "note",
+              worst.name +
+                "控制 · 比較限值 " +
+                fmt(limit) +
+                " mm" +
+                (delta > limit ? "，超限" : "，範圍內"),
+            ),
+          );
+          if (fy !== null)
+            checks.push(
+              msg(
+                stress >= fy ? "bad" : "note",
+                name + "毛斷面應力 / Fy　" + fmt((stress / fy) * 100, 1) + "%",
+              ),
+            );
+          else checks.push(msg("warn", "C 鋼 Fy 待填，暫缺降伏比較"));
+          return (
+            "<h2>" +
+            name +
+            "・等效簡支試算</h2>" +
+            table(
+              ["工況", "w (kN/m)", "M (kN·m)", "V (kN)", "δ (mm)", "σ (MPa)"],
+              rows.map((r) => {
+                const s = r[key];
+                return [
+                  r.name,
+                  ...(s
+                    ? [
+                        fmt(s.w, 3),
+                        fmt(s.moment),
+                        fmt(s.reaction),
+                        fmt(s.delta),
+                        fmt(s.stress),
+                      ]
+                    : ["待填", "—", "—", "—", "—"]),
+                ];
+              }),
+            )
+          );
+        });
+        const baseRows = rows.map((r) => [
+          r.name,
+          ...(r.b
+            ? [
+                ...r.base.map((n) => fmt(n)),
+                fmt((Math.max(...r.base.map(Math.abs)) * 1000) / col.area),
+              ]
+            : ["待填", "待填", "—"]),
+        ]);
+        const notes = [];
+        if (v.brace !== 1)
+          notes.push(
+            msg(
+              v.brace === 2 ? "bad" : "warn",
+              "梁柱與柱腳均鉸接，" +
+                (v.brace === 2
+                  ? "缺少有效支撐，可能形成側移機構。"
+                  : "兩方向抵抗側移的支撐待確認。"),
+            ),
+          );
+        else notes.push(msg("warn", "已記錄支撐，尚未驗算支撐剛度及傳力。"));
+        if (!v.roof && v.joint !== 1)
+          notes.push(
+            msg(
+              v.joint === 2 ? "bad" : "warn",
+              v.joint === 2
+                ? "屋脊與兩端皆鉸接，須另檢查機構。"
+                : "屋脊傳彎能力待確認。",
+            ),
+          );
+        if (v.span !== 1)
+          notes.push(
+            msg(
+              "warn",
+              v.span === 0
+                ? "C 鋼接續待確認，暫按單跨估算。"
+                : "連跨須另分析支座負彎矩及反力。",
+            ),
+          );
+        if (rows.some((r) => !r.b || !r.c))
+          notes.push(msg("warn", "風壓缺項，未填工況不列入比較。"));
+        if (v.ex === null || v.ey === null)
+          notes.push(msg("warn", "地震力資料未齊。"));
+        $("checks").innerHTML =
+          `<div class="hero">分擔面積<strong>${fmt(area)} m²</strong><small>內部構架・水平投影</small></div><div class="pad">
+${msg(v.y > v.limit ? "bad" : "good", "C 鋼跨度 " + v.y + " / " + v.limit + " m　" + (v.y > v.limit ? "超限" : "符合幾何限制"))}
+${checks.join("")}<p>僅比較已輸入工況。毛斷面降伏比不含挫屈與強度折減。</p>
+${stat("理論風速動壓", fmt(0.0006125 * v.speed ** 2, 3), "kPa")}<p>0.5 × 1.225 × V²，需另給設計風壓。</p>
+<h3>整體安全尚未判定</h3>${notes.join("")}</div>`;
+        $("results").innerHTML =
+          "<article>" +
+          tables.join("") +
+          "<h2>單跨對柱腳的軸力貢獻</h2>" +
+          table(
+            ["工況", "左柱 (kN)", "右柱 (kN)", "最大 |σ| (MPa)"],
+            baseRows,
+          ) +
+          '<div class="pad"><p>向下、受壓為正。負柱力代表上拔。單斜左低右高。共用柱另須合併相鄰跨反力，自重只計一次。</p></div></article>' +
+          "<article><h2>截面比較・幾何估算</h2>" +
+          table(
+            ["構件", "A (cm²)", "Ix (cm⁴)", "Sx (cm³)", "kg/m"],
+            [beam, col, purlin].map((s, i) => [
+              ["梁", "柱", "檁條"][i],
+              fmt(s.area / 100),
+              fmt(s.ix / 1e4),
+              fmt(s.sx / 1e3),
+              fmt(s.mass),
+            ]),
+          ) +
+          "</article>" +
+          `<details><summary>計算式與適用範圍</summary><div class="pad">
+<h3>載重基準</h3><p>一般與施工分別採 D + L、D + 施工荷重。風載分別採 D + 下壓與 D − 風吸，均未乘因數。1 kgf/m² = 0.00980665 kPa。地震力 X、Y 僅供記錄。</p>
+<p>面載重 q 乘水平分擔寬度得到線載重。主梁採 q × Y，檁條採 q × 分擔寬度。選擇另計自重時，檁條加本身重量，主梁加斜梁投影自重與均攤檁條自重，柱腳再加柱重。</p>
+<h3>等效水平簡支梁</h3><p>主梁取水平柱距 X，檁條取 Y。M = wL²/8，V = wL/2，δ = 5|w|L⁴/(384EI)，σ = |M|/S。柱僅列軸力除以毛面積。E = 200,000 MPa，鋼材密度 7,850 kg/m³。以銳角矩形組合估算，忽略圓角。</p>
+<p>僅供比較。未模擬屋脊、斜梁軸力、集中反力、側向傳力、雙軸互制、挫屈、有效斷面與二階效應。須另做規範載重組合、構件強度與整體結構分析。</p></div></details>`;
+      }
+
+      let view = 0;
+      function draw(v) {
+        const canvas = $("drawing"),
+          ctx = canvas.getContext("2d");
+        const w = canvas.clientWidth,
+          h = canvas.clientHeight;
+        canvas.width = w * 2;
+        canvas.height = h * 2;
+        ctx.scale(2, 2);
+        $("spacing").textContent = "";
+        if (!v) return;
+        const { x, y, height, angle, roof } = v;
+        const z = (a) =>
+          height +
+          (roof ? a : Math.min(a, x - a)) * Math.tan((angle * Math.PI) / 180);
+        const peak = z(roof ? x : x / 2);
+        const project = (a, b, c) =>
+          view === 1
+            ? [a, -b]
+            : view === 2
+              ? [a, -c]
+              : [a + 0.68 * b, 0.17 * a - 0.45 * b - c];
+        const width = project(x, y, 0)[0];
+        const depth =
+          view === 1 ? y : view === 2 ? peak : peak + 0.17 * x + 0.45 * y;
+        const scale = Math.min((w - 94) / width, (h - 80) / depth);
+        const point = (a, b, c) => {
+          const [u, t] = project(a, b, c);
+          return [
+            (w - width * scale) / 2 + u * scale,
+            (h - depth * scale) / 2 +
+              (t + depth - (view === 0 ? 0.17 * x : 0)) * scale,
+          ];
+        };
+        const line = (a, b, color, size = 1) => {
+          ctx.beginPath();
+          ctx.moveTo(...a);
+          ctx.lineTo(...b);
+          ctx.lineWidth = size;
+          ctx.strokeStyle = color;
+          ctx.stroke();
+        };
+        const bar = (a, b, color, size) => {
+          line(a, b, color, size);
+          line(
+            [a[0], a[1] - size * 0.24],
+            [b[0], b[1] - size * 0.24],
+            "#ffffff73",
+            size * 0.19,
+          );
+        };
+        const dim = (a, b, label, dx, dy) => {
+          const offset = (p) => [p[0] + dx, p[1] + dy];
+          const start = offset(a),
+            end = offset(b);
+          line(a, start, "#91a7bf");
+          line(b, end, "#91a7bf");
+          line(start, end, "#758da6");
+          ctx.save();
+          ctx.translate((start[0] + end[0]) / 2, (start[1] + end[1]) / 2);
+          ctx.rotate(Math.atan2(end[1] - start[1], end[0] - start[0]));
+          ctx.font = "600 12px system-ui";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#f7fafc";
+          const tw = ctx.measureText(label).width + 8;
+          ctx.fillRect(-tw / 2, -10, tw, 20);
+          ctx.fillStyle = "#24466b";
+          ctx.fillText(label, 0, 4);
+          ctx.restore();
+        };
+        const count = Math.min(100, Math.max(2, Math.round(x / v.width)));
+        const stations = roof ? [0, x] : [0, x / 2, x];
+        for (const b of view === 2 ? [0] : [y, 0]) {
+          if (view !== 1)
+            for (const a of [0, x]) {
+              const foot = point(a, b, 0);
+              ctx.fillStyle = "#abbccd";
+              ctx.fillRect(foot[0] - 9, foot[1] - 2, 18, 6);
+              bar(
+                foot,
+                point(a, b, z(a)),
+                "#344e68",
+                Math.min(14, 5 + v.col * 1.4),
+              );
+            }
+          for (let j = 1; j < stations.length; j++) {
+            const a = stations[j - 1],
+              d = stations[j];
+            bar(point(a, b, z(a)), point(d, b, z(d)), "#2563ce", 6 + v.beam);
+          }
+        }
+        for (let i = 0; i < count; i++) {
+          const a = ((i + 0.5) * x) / count;
+          const p = point(a, 0, z(a)),
+            q = point(a, y, z(a));
+          if (view === 2) {
+            ctx.fillStyle = "#008975";
+            ctx.fillRect(p[0] - 3, p[1] - 9, 6, 7);
+          } else
+            bar(
+              [p[0], p[1] - 4],
+              [q[0], q[1] - 4],
+              "#008975",
+              2.5 + v.purlin * 0.35,
+            );
+        }
+        dim(point(0, 0, 0), point(x, 0, 0), "X " + x + " m", 0, 24);
+        if (view !== 2)
+          dim(point(x, 0, 0), point(x, y, 0), "Y " + y + " m", 26, 8);
+        if (view !== 1)
+          dim(point(0, 0, 0), point(0, 0, height), height + " m", -26, 0);
+        $("spacing").textContent = roof
+          ? "單斜 " + angle + "°"
+          : "雙斜 " + angle + "°";
+      }
+      function update() {
+        const v = {};
+        for (const el of $("settings").elements) {
+          if (!el.checkValidity()) {
+            $("checks").innerHTML =
+              '<div class="bad">請檢查「' +
+              el.closest("label").firstChild.textContent +
+              "」輸入範圍 " +
+              el.min +
+              " ～ " +
+              el.max +
+              "</div>";
+            $("results").replaceChildren();
+            draw(null);
+            return;
+          }
+          v[el.id] = el.value === "" ? null : Number(el.value);
+        }
+        draw(v);
+        render(v, calculate(v));
+      }
+      $("settings").oninput = () => {
+        $("state").textContent = "已調整參數";
+        update();
+      };
+      $("settings").onsubmit = (e) => e.preventDefault();
+      $("reset").onclick = reset;
+      $("preset").onchange = reset;
+      const buttons = [...$("views").children];
+      buttons.forEach(
+        (button, i) =>
+          (button.onclick = () => {
+            view = i;
+            buttons.forEach((b) => b.classList.toggle("active", b === button));
+            update();
+          }),
+      );
+      $("print").onclick = () => window.print();
+      let closedPanels = [];
+      window.onbeforeprint = () => {
+        closedPanels = [...document.querySelectorAll("details:not([open])")];
+        closedPanels.forEach((panel) => (panel.open = true));
+      };
+      window.onafterprint = () =>
+        closedPanels.forEach((panel) => (panel.open = false));
+      window.onresize = () => {
+        if (!window.matchMedia("print").matches) update();
+      };
+      reset();
+    </script>
+  </body>
+</html>

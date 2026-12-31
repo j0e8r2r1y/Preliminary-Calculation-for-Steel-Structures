@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>鋼構初算｜光電棚架</title>
+    <title>鋼構初算｜光電棚架 V2.0</title>
     <style>
       * {
         box-sizing: border-box;
@@ -537,34 +537,49 @@
  .legend {gap:4px;font-size:10px}
  #settings label {padding:0 3px}
 }
+@media(min-width:761px) and (max-width:1120px){main>div:first-child{grid-row:span 2}} main>*{min-width:0} nav .row,header,.actions{flex-wrap:wrap}
+.actions{display:flex;gap:8px;align-items:center}
+#metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#dbe5ed}
+#metrics div{padding:10px 14px;background:#edf4fa;color:#48627e;font-size:12px}
+#metrics b{display:block;font-size:18px;color:#133d63}
+#results article{min-width:0}#results h2{font-size:15px}
+#checks{overflow-wrap:anywhere}#checks p{margin:12px 0}
+#settings input[type=text]{width:55%;padding-right:7px}#settings label{font-size:13px}
+#settings label:has(input:invalid){color:#aa301c}
+.scroll{overflow:auto}#settings select{max-width:60%}
+#cases{padding:12px 16px}#cases input{max-width:100%;font-size:12px}
+#caseText{white-space:pre-wrap;max-height:300px;overflow:auto;font-size:13px}
+#status{color:#385e7c}#settings [readonly],#settings [disabled]{background:#e8edf2;color:#496078}
+@media(max-width:600px){#metrics b{font-size:14px}#metrics div{padding:8px}nav label{max-width:100%}#views{display:flex}#views button{padding:6px}header{gap:8px}header h1{font-size:16px}}
+@media print{section{display:block!important}#results,#spec,article,aside,details,form{overflow:visible!important;max-height:none!important}#results{display:block!important}.actions,button,#cases{display:none!important}table{font-size:9px!important}article{break-inside:auto}tr{break-inside:avoid}#settings{display:grid;grid-template-columns:1fr 1fr}#settings details{break-inside:avoid}#metrics{display:flex;justify-content:space-around}}
 </style>
   </head>
   <body>
     <header>
-      <h1><i>Ⅰ</i>光電棚架・鋼構初算 <small>STEEL / V1.1</small></h1>
-      <button id="print">列印報表</button>
+      <h1><i>Ⅰ</i>光電棚架・鋼構初算 <small>STEEL / V2.0</small></h1>
+      <div class="actions"><button id="load">開啟方案</button><input hidden type="file" id="file" accept=".json"><button id="save">儲存方案</button><button id="print">列印報表</button></div>
     </header>
     <nav>
-      <label>構架範例<select id="preset"></select></label>
+      <label>套用範例<select id="preset"></select></label>
       <div class="row">
         <span id="state"></span><button id="custom">自訂跨距與屋面</button
-        ><button id="reset">重設本跨</button>
+        ><button id="reset">重設範例</button>
       </div>
     </nav>
     <main>
-      <form id="settings"></form>
+      <div><div class="actions" style="margin-bottom:12px"><button id="quick" class="active">快速初選</button><button id="advanced">展開全部條件</button></div><form id="settings"></form><article id="cases"><h3>私人案例比對</h3><p>載入宜寧或程泰亞崴 v0.1 JSON，僅在本機查詢相同斷面。資料不會寫入方案。</p><input type=file id=caseFile accept=".json" aria-label="案例檔"><div id="caseText"></div></article></div>
       <section>
         <article>
           <div class="row pad">
-            <h3>單跨構架示意</h3>
+            <h3>柱網與屋面示意</h3>
             <div id="views">
               <button class="active">立體</button> <button>平面</button>
               <button>剖面</button>
             </div>
           </div>
-          <canvas
+          <div id="metrics"></div><canvas
             id="drawing"
-            aria-label="依輸入尺寸繪製的單跨鋼構模型"
+            aria-label="依輸入尺寸繪製的多跨鋼構模型"
           ></canvas>
           <div class="row pad legend">
             <b style="border-color: #2563ce">H 型鋼梁</b
@@ -587,8 +602,8 @@
         <div id="results"></div>
       </section>
       <aside>
-        <h2>即時檢核</h2>
-        <div id="checks" aria-live="polite"></div>
+        <h2>逐跨初算</h2>
+        <div id="checks" class="pad" aria-live="polite"></div>
       </aside>
     </main>
     <dialog id="catalog" aria-labelledby="catalogTitle">
@@ -633,16 +648,18 @@
       </p>
     </dialog>
     <footer>
-      V1.1　單跨選材初估　•　構架穩定、接頭、基礎、耐風及耐震須另行驗算。報表會列出所有輸入與試算假設。
+      V2.0　逐跨選材初估　•　構架穩定、接頭、基礎、耐風及耐震須另行驗算。報表會列出所有輸入與試算假設。
     </footer>
     <script>
       const $ = (id) => document.getElementById(id);
       const presets = [
+        ["多跨停車棚", "8,12", "5,5.5,5"],
         ["A 區雙斜", 12.15, 5],
         ["A 區雙斜", 11.85, 5],
         ["A 區雙斜", 11.55, 5],
         ["B 區單斜", 5.4, 5],
         ["B 區單斜", 5.4, 4.4],
+        ["三跨球場", "19,19,19", "6.8,6.8"],
       ];
       presets.forEach(([name, x, y], i) =>
         $("preset").add(new Option(name + "　" + x + " × " + y + " m", i)),
@@ -955,15 +972,18 @@
         [
           "構架尺寸",
           [
-            ["roof", "屋面", ["雙斜", "單斜"]],
-            ["x", "梁向柱距 X", "m", 12.15, 0.2, 50],
-            ["y", "構架間距 Y", "m", 5, 0.2, 30],
+            ["roof", "屋面", ["逐跨雙斜", "單斜連續坡"]],
+            ["type","案型紀錄",["屋頂停車棚","地面停車棚","屋頂棚架","風雨球場","其他"]],
+            ["x","梁向 X（m）","list"],
+            ["y","構架 Y（m）","list"],
+            ["link","C 支承跨距",["跟隨各 Y 跨","另填實際跨距"]],
+            ["support","C 跨距（m）","list"],
             ["height", "低側柱頂高", "m", 3, 0.5, 20],
             ["angle", "屋面傾角", "°", 5, 0, 45],
             ["width", "C 鋼分擔寬度", "m", 0.954, 0.01, 6],
             ["limit", "C 鋼跨度上限", "m", 6, 0.1, 30],
           ],
-          "預設柱頂高 3 m、分擔寬度 0.954 m 與 B 區坡度 5° 為假設。圖中 C 鋼按坡面等分示意，實際支點須另核對。",
+          "灰底為自動值。自訂後以逗號分隔各跨，每向最多 30 跨，每跨 0.2～60 m。C 支承跨距獨立試算，不改變主架柱網。範例尺寸與荷重僅供操作。",
         ],
         [
           "鋼材與變形",
@@ -971,11 +991,13 @@
             ["beam", "主梁 H", H],
             ["col", "鋼柱 H", H],
             ["purlin", "檁條 C", C],
-            ["fy", "SN400YB Fy", "MPa", 250, 1, 1000],
-            ["cfy", "黑鐵 C 鋼 Fy", "MPa", "", 1, 1000],
+            ["grade","H 材質",["SN400YB（暫估）","SN400YB（材證）","SN400","SS400","其他"]],
+            ["fy","H 梁柱 Fy","MPa",250,1,1000],
+            ["cg","C 材質",["待確認","SSC400","SS400","SS490","SPHC","其他"]],
+            ["cfy", "C 鋼 Fy", "MPa", "", 1, 1000],
             ["ratio", "撓度限值 L /", "", 240, 1, 2000],
           ],
-          "灰底由資料庫帶入，單位 mm。L/240 為可調比較值。C 鋼強度依材料證明填入。",
+          "尺寸單位 mm。SN400YB 沿用舊版假設值 250 MPa，須核對厚度及證明。L/240 為可調比較值。C 鋼強度依材料證明填入。",
         ],
         [
           "屋面荷重",
@@ -984,13 +1006,17 @@
             ["live", "長期活載重", "kgf/m²", 30, 0, 5000],
             ["build", "施工活載重", "kgf/m²", 70, 0, 5000],
             ["weight", "鋼材自重", ["已含於平均值", "另外計入"]],
+            ["price","材料單價","元/kg","",0,100000],
+            ["capacity","容量","kWp","",0.01,1000000],
           ],
           "按水平投影面積輸入。請確認平均值涵蓋範圍，避免遺漏或重算。",
         ],
         [
           "抗風與耐震",
           [
-            ["speed", "17 級參考風速", "m/s", 61.2, 0, 150],
+            ["terrain","地況紀錄",["待確認","A","B","C"]],
+            ["speed","基本風速","m/s","",0,150],
+            ["gust","合約陣風","m/s","",0,200],
             ["down", "主架下壓", "kPa", "", 0, 100],
             ["up", "主架風吸", "kPa", "", 0, 100],
             ["localDown", "檁條下壓", "kPa", "", 0, 100],
@@ -998,27 +1024,32 @@
             ["ex", "地震力 X", "kN", "", 0, 100000],
             ["ey", "地震力 Y", "kN", "", 0, 100000],
           ],
-          "風速僅算動壓。各風壓請填未因數化、水平投影面積上的垂直淨風壓絕對值。地震力供紀錄，未分配至構件。",
+          "風速與地況僅供紀錄，不能直接換算淨風壓。各風壓請填未因數化、水平投影面積上的垂直淨風壓絕對值。地震力供紀錄，未分配至構件。",
         ],
         [
           "接合與支撐",
           [
+            ["end","梁柱接合",["待確認","鉸接","剛接"]],
+            ["foot","柱腳",["待確認","鉸接","固定"]],
             ["brace", "側向支撐", ["待確認", "兩向有支撐", "缺少有效支撐"]],
             ["joint", "屋脊剛度", ["待確認", "可傳彎矩", "鉸接"]],
             ["span", "C 鋼接續", ["待確認", "單跨", "搭接連跨"]],
           ],
-          "梁柱及柱腳鉸接。雙斜屋脊採焊接鋼板對鎖。此區僅提示模型適用性。",
+          "此區供核對，未納入力學模型。支撐、接頭與連跨需另行分析。",
         ],
       ];
       function reset() {
+        $("quick").classList?.add("active");
+        $("advanced").classList?.remove("active");
         const i = +$("preset").value;
         const [, x, y] = presets[i];
         const values = {
           x,
           y,
-          roof: i < 3 ? 0 : 1,
-          beam: H.indexOf(i < 3 ? "250×125×6×9" : "200×100×5.5×8"),
-          col: H.indexOf(i < 3 ? "250×125×6×9" : "200×100×5.5×8"),
+          roof: i===4||i===5 ? 1 : 0,
+          type:i===6?3:i===0?0:1,
+          beam: H.indexOf(i===0||i===6 ? "400×200×8×13" : i < 4 ? "250×125×6×9" : "200×100×5.5×8"),
+          col: H.indexOf(i===0||i===6 ? "400×200×8×13" : i < 4 ? "250×125×6×9" : "200×100×5.5×8"),
           purlin: C.indexOf("150×65×20×3"),
         };
         $("settings").innerHTML = groups
@@ -1027,7 +1058,7 @@
               `<details ${n < 2 ? "open" : ""}><summary>${title}</summary><div class="pad">${fields
                 .map(([id, label, unit, initial, min, max]) => {
                   const value = values[id] ?? initial ?? 0;
-                  const control = Array.isArray(unit)
+                  const control = unit==="list" ? `<input id="${id}" type=text value="${values[id]??y}" required>` : Array.isArray(unit)
                     ? `<select id="${id}">${unit.map((name, k) => `<option value="${k}" ${k === value ? "selected" : ""}>${name}</option>`).join("")}</select>`
                     : `<span><input type="number" step="any" id="${id}" value="${value}" min="${min}" max="${max}" ${initial === "" ? 'placeholder="待填"' : "required"}><small>${unit}</small></span>`;
                   return "<label>" + label + control + "</label>";
@@ -1055,51 +1086,6 @@
             (5 * Math.abs(w) * (length * 1000) ** 4) / (384 * 200000 * s.ix),
         };
       }
-      function calculate(v) {
-        const beam = hProfiles[v.beam],
-          col = hProfiles[v.col],
-          purlin = cProfiles[v.purlin];
-        const slope = 1 / Math.cos((v.angle * Math.PI) / 180);
-        const g = v.weight * gravity;
-        const dead = v.dead * gravity;
-        const area = v.x * v.y;
-        const cases = [
-          ["一般使用", v.live * gravity],
-          ["施工", v.build * gravity],
-          ["下壓", v.down, v.localDown],
-          ["風吸", v.up, v.localUp],
-        ];
-        const rows = cases.map(([name, main, local = main]) => {
-          const sign = name === "風吸" ? -1 : 1;
-          const b =
-            main === null
-              ? null
-              : simple(
-                  (dead + sign * main + (purlin.mass * g) / v.width) * v.y +
-                    beam.mass * g * slope,
-                  v.x,
-                  beam,
-                );
-          const c =
-            local === null
-              ? null
-              : simple(
-                  (dead + sign * local) * v.width + purlin.mass * g,
-                  v.y,
-                  purlin,
-                );
-          const tall =
-            v.height + (v.roof ? v.x * Math.tan((v.angle * Math.PI) / 180) : 0);
-          const base = b
-            ? [
-                b.reaction + col.mass * g * v.height,
-                b.reaction + col.mass * g * tall,
-              ]
-            : [];
-          return { name, b, c, base };
-        });
-        return { area, rows, beam, col, purlin };
-      }
       function table(head, body) {
         return (
           '<div class="scroll"><table><thead><tr>' +
@@ -1116,133 +1102,90 @@
           "</tbody></table></div>"
         );
       }
-      function render(v, data) {
-        const { rows, area, beam, col, purlin } = data;
-        const parts = [
-          ["主梁", "b", v.x, v.fy],
-          ["檁條", "c", v.y, v.cfy],
-        ];
-        const stat = (name, value, unit) =>
-          `<div class="stat"><span>${name}</span><strong>${value} <small>${unit}</small></strong></div>`;
-        const msg = (style, value) => `<div class="${style}">${value}</div>`;
-        const checks = [];
-        const tables = parts.map(([name, key, length, fy]) => {
-          const available = rows.filter((r) => r[key]);
-          const worst = available.reduce((a, b) =>
-            a[key].delta >= b[key].delta ? a : b,
-          );
-          const { delta, stress } = worst[key];
-          const limit = (length * 1000) / v.ratio;
-          checks.push(
-            stat(name + "最大撓度", fmt(delta), "mm"),
-            msg(
-              delta > limit ? "bad" : "note",
-              worst.name +
-                "控制 · 比較限值 " +
-                fmt(limit) +
-                " mm" +
-                (delta > limit ? "，超限" : "，範圍內"),
-            ),
-          );
-          if (fy !== null)
-            checks.push(
-              msg(
-                stress >= fy ? "bad" : "note",
-                name + "毛斷面應力 / Fy　" + fmt((stress / fy) * 100, 1) + "%",
-              ),
-            );
-          else checks.push(msg("warn", "C 鋼 Fy 待填，暫缺降伏比較"));
-          return (
-            "<h2>" +
-            name +
-            "・等效簡支試算</h2>" +
-            table(
-              ["工況", "w (kN/m)", "M (kN·m)", "V (kN)", "δ (mm)", "σ (MPa)"],
-              rows.map((r) => {
-                const s = r[key];
-                return [
-                  r.name,
-                  ...(s
-                    ? [
-                        fmt(s.w, 3),
-                        fmt(s.moment),
-                        fmt(s.reaction),
-                        fmt(s.delta),
-                        fmt(s.stress),
-                      ]
-                    : ["待填", "—", "—", "—", "—"]),
-                ];
-              }),
-            )
-          );
-        });
-        const baseRows = rows.map((r) => [
-          r.name,
-          ...(r.b
-            ? [
-                ...r.base.map((n) => fmt(n)),
-                fmt((Math.max(...r.base.map(Math.abs)) * 1000) / col.area),
-              ]
-            : ["待填", "待填", "—"]),
-        ]);
-        const notes = [];
-        if (v.brace !== 1)
-          notes.push(
-            msg(
-              v.brace === 2 ? "bad" : "warn",
-              "梁柱與柱腳均鉸接，" +
-                (v.brace === 2
-                  ? "缺少有效支撐，可能形成側移機構。"
-                  : "兩方向抵抗側移的支撐待確認。"),
-            ),
-          );
-        else notes.push(msg("warn", "已記錄支撐，尚未驗算支撐剛度及傳力。"));
-        if (!v.roof && v.joint !== 1)
-          notes.push(
-            msg(
-              v.joint === 2 ? "bad" : "warn",
-              v.joint === 2
-                ? "屋脊與兩端皆鉸接，須另檢查機構。"
-                : "屋脊傳彎能力待確認。",
-            ),
-          );
-        if (v.span !== 1)
-          notes.push(
-            msg(
-              "warn",
-              v.span === 0
-                ? "C 鋼接續待確認，暫按單跨估算。"
-                : "連跨須另分析支座負彎矩及反力。",
-            ),
-          );
-        if (rows.some((r) => !r.b || !r.c))
-          notes.push(msg("warn", "風壓缺項，未填工況不列入比較。"));
-        if (v.ex === null || v.ey === null)
-          notes.push(msg("warn", "地震力資料未齊。"));
-        $("checks").innerHTML =
-          `<div class="hero">分擔面積<strong>${fmt(area)} m²</strong><small>內部構架・水平投影</small></div><div class="pad">
-${msg(v.y > v.limit ? "bad" : "good", "C 鋼跨度 " + v.y + " / " + v.limit + " m　" + (v.y > v.limit ? "超限" : "符合幾何限制"))}
-${checks.join("")}<p>僅比較已輸入工況。毛斷面降伏比不含挫屈與強度折減。</p>
-${stat("理論風速動壓", fmt(0.0006125 * v.speed ** 2, 3), "kPa")}<p>0.5 × 1.225 × V²，需另給設計風壓。</p>
-<h3>整體安全尚未判定</h3>${notes.join("")}</div>`;
-        $("results").innerHTML =
-          "<article>" +
-          tables.join("") +
-          "<h2>單跨對柱腳的軸力貢獻</h2>" +
-          table(
-            ["工況", "左柱 (kN)", "右柱 (kN)", "最大 |σ| (MPa)"],
-            baseRows,
-          ) +
-          '<div class="pad"><p>向下、受壓為正。負柱力代表上拔。單斜左低右高。共用柱另須合併相鄰跨反力，自重只計一次。</p></div></article>' +
-          `<details><summary>計算式與適用範圍</summary><div class="pad">
-<h3>載重基準</h3><p>一般與施工分別採 D + L、D + 施工荷重。風載分別採 D + 下壓與 D − 風吸，均未乘因數。1 kgf/m² = 0.00980665 kPa。地震力 X、Y 僅供記錄。</p>
-<p>面載重 q 乘水平分擔寬度得到線載重。主梁採 q × Y，檁條採 q × 分擔寬度。選擇另計自重時，檁條加本身重量，主梁加斜梁投影自重與均攤檁條自重，柱腳再加柱重。</p>
-<h3>等效水平簡支梁</h3><p>主梁取水平柱距 X，檁條取 Y。M = wL²/8，V = wL/2，δ = 5|w|L⁴/(384EI)，σ = |M|/S。柱僅列軸力除以毛面積。E = 200,000 MPa，鋼材密度 7,850 kg/m³。H 型鋼採型錄或含根部圓角的幾何估算。C 型鋼採直段與四個四分之一圓環合成毛斷面，Sy 取較遠緣。</p>
-<p>僅供比較。未模擬屋脊、斜梁軸力、集中反力、側向傳力、雙軸互制、挫屈、有效斷面與二階效應。須另做規範載重組合、構件強度與整體結構分析。</p></div></details>`;
-      }
-
-      let view = 0;
-      function draw(v) {
+      let view=0;
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const nodes=a=>[0,...a.map((_,i)=>sum(a.slice(0,i+1)))];
+const widths=a=>nodes(a).map((_,i)=>((a[i-1]||0)+(a[i]||0))/2);
+const spans=s=>s.split(/[,，、+＋]/).map(t=>/^\d*\.?\d+$/.test(t.trim())?Number(t):NaN);
+let archive=[], valid=false;
+function compare(){
+ if(!archive.length)return;
+ const sizes=[...new Set(['beam','col','purlin'].map(id=>profilesFor(id)[$(id).selectedIndex].size))];
+ const rows=archive.filter(r=>sizes.includes(r.size));
+ $('caseText').textContent='相同斷面 '+rows.length+' 筆 · 案例值不可套用\n'+rows.map(r=>r.label+' '+r.size+' '+r.info).join('\n');
+}
+$('caseFile').onchange=async e=>{
+ try{
+  const data=JSON.parse(await e.target.files[0].text());
+  archive=data.cases?data.cases.flatMap(c=>c.members.map(m=>({size:m.profile_mm.slice(1).replaceAll('x','×'),label:c.name+' p.'+m.page+' '+m.role,info:m.grade+' Rmax '+m.Rmax}))):
+  data.roof_zones.flatMap(z=>[...new Set(z.cut_list.map(m=>m.section_mm.join('×')+' '+m.grade))].map(a=>({size:a.split(' ')[0],label:data.project+' 第'+z.zone+'區',info:a.split(' ')[1]+' BOM，核對模型材質'})));
+  if(!archive.length)throw Error(); compare();
+ }catch{archive=[];$('caseText').textContent='無法辨認案例格式，請選用案例 v0.1 JSON。'}
+};
+function render(v){
+ const {X,Y,P}=v, slope=1/Math.cos(v.angle*Math.PI/180),g=v.weight*gravity;
+ const B=hProfiles[v.beam],C=cProfiles[v.purlin],K=hProfiles[v.col];
+ const yw=widths(Y), xs=nodes(X), heights=xs.map(x=>v.height+(v.roof?x*Math.tan(v.angle*Math.PI/180):0));
+ const area=sum(X)*sum(Y), lines=1+sum(X.map(x=>Math.ceil(x/v.width)));
+ const lengths=[sum(X)*slope*yw.length,sum(heights)*yw.length,lines*sum(Y)];
+ const mass=lengths.map((l,i)=>l*[B,K,C][i].mass),total=sum(mass);
+ $('metrics').innerHTML=[['投影面積',fmt(area,1)+' m²'],['柱數',xs.length*yw.length+' 支'],['估算用鋼',fmt(total/1000,2)+' t']].map(([k,d])=>'<div>'+k+'<b>'+d+'</b></div>').join('');
+ const cases=[['使用',v.live*gravity,v.live*gravity],['施工',v.build*gravity,v.build*gravity],['下壓',v.down,v.localDown],['風吸',v.up,v.localUp]];
+ const notes=[],empty=Object.values({cfy:v.cfy,fy:v.fy,up:v.up,down:v.down,localUp:v.localUp,localDown:v.localDown,ex:v.ex,ey:v.ey}).includes(null);
+ const msg=(t,c='warn')=>notes.push('<div class="'+c+'">'+t+'</div>');
+ msg('僅比較逐跨簡支結果，整體結構未判定。');
+ if(empty)msg('資料不足 · '+[['fy','H 強度'],['cfy','C 強度'],['up','主架吸力'],['down','主架下壓'],['localUp','檁條吸力'],['localDown','檁條下壓'],['ex','地震 X'],['ey','地震 Y']].filter(([id])=>v[id]===null).map(x=>x[1]).join('、')+' 待填');
+ if(v.grade===0)msg('H 鋼 Fy 使用假設值 250 MPa，待核對材證。');
+ if(!v.cg)msg('C 材質待確認');
+ if(v.brace!==1||!v.end||!v.foot||(!v.roof&&!v.joint))msg('接合或側向穩定待確認，禁止據此定案。',v.brace===2?'bad':'warn');
+ if(v.span!==1)msg('C 接續非已確認單跨，僅顯示簡支對照。');
+ const over=P.filter(x=>x>v.limit);
+ msg('C 最大支承跨距 '+Math.max(...P)+' m · '+(over.length?'超過管制值 '+v.limit+' m':'未超過自訂管制值'),over.length?'bad':'note');
+ const dead=v.dead*gravity;
+ const definitions=[
+ ['主梁',X,B,v.fy,(s,q)=>(dead+q+C.mass*g/v.width)*Math.max(...yw)+s.mass*g*slope],
+ ['檁條',P,C,v.cfy,(s,q)=>(dead+q)*v.width+s.mass*g]];
+ let html='',candidates=[];
+ definitions.forEach(([name,L,s,fy,line],i)=>{
+  const rows=[],known=[];
+  for(const [k,l] of L.entries())for(const [mode,a,b] of cases){
+   const q=i?b:a, id=(i?'C':'X')+(k+1)+' · '+l;
+   if(q===null){rows.push([id,mode,'待填','—','—','—','—']);continue;}
+   const net=mode==='風吸'?-q:q;
+   const r=simple(line(s,net),l,s);
+   known.push({...r,net,l,mode,id,ratio:r.delta*v.ratio/(l*1000)});
+   rows.push([id,mode,fmt(r.w,3),fmt(r.moment),fmt(r.reaction),fmt(r.delta),fmt(r.stress)]);
+  }
+  const peak=key=>known.reduce((a,b)=>a[key]>=b[key]?a:b);
+  const r=peak('ratio'),t=peak('stress');
+  notes.push('<div class="stat"><span>'+name+'控制撓度</span><strong>'+fmt(r.delta)+' <small>mm</small></strong></div>');
+  msg(r.id+' m ／ '+r.mode+' · 限值 '+fmt(r.l*1000/v.ratio)+' mm'+(r.ratio>1?'，超限':''),r.ratio>1?'bad':'note');
+  msg('最大毛斷面 σ / Fy　'+(fy?fmt(t.stress/fy*100,1)+'%':'待填'),fy&&t.stress>=fy?'bad':'note');
+  html+='<article><h2>'+name+'・逐跨簡支對照</h2>'+table(['跨別 · m','工況','w kN/m','M kN·m','V kN','δ mm','σ MPa'],rows)+'</article>';
+  if(fy&&known.length===L.length*4&&(!i||v.span===1&&v.cg)){
+   const pool=(i?cProfiles:hProfiles).filter(o=>known.every(k=>{
+    const a=simple(line(o,k.net),k.l,o);return a.delta<=k.l*1000/v.ratio&&a.stress<fy;
+   })).sort((a,b)=>a.mass-b.mass).slice(0,3);
+   candidates.push([name,pool.map(o=>o.size+' ('+fmt(o.mass)+')').join('<br>')||'無符合項目']);
+  }else candidates.push([name,'待補 Fy、對應風壓或 C 材質與單跨設定']);
+ });
+ const bases=[],xw=widths(X);
+ for(const [i,h] of heights.entries()){
+  const forces=cases.map(([mode,a])=>{
+   if(a===null)return '待填';
+   const ns=yw.map(w=>((dead+(mode==='風吸'?-a:a)+C.mass*g/v.width)*w+B.mass*g*slope)*xw[i]+h*K.mass*g);
+   return fmt(Math.min(...ns))+' ～ '+fmt(Math.max(...ns));
+  });
+  bases.push(['X'+(i+1),fmt(h),...forces]);
+ }
+ $('checks').innerHTML=notes.join('')+'<p>已填工況比較，缺項不視為零。σ / Fy 非技師組合應力比。柱僅估垂直反力。</p>';
+ $('results').innerHTML='<article><h2>初選候選 · 依單重排序</h2>'+table(['構件','尺寸 mm（kg/m）'],candidates)+'<p class="pad">只篩選四個工況的毛斷面應力與撓度。未檢核有效斷面、挫屈、側扭、連接或穩定性。</p></article>'+html+
+ '<article><h2>各柱線垂直力範圍 · kN</h2>'+table(['位置','柱高 m','使用','施工','下壓','風吸'],bases)+'<p class="pad">依相鄰簡支跨端反力加總，列各 Y 軸線最小至最大值，負值為上拔。</p></article>'+
+ '<article><h2>材料概算</h2>'+table(['構件','總長 m','單重 kg/m','重量 kg'],[B,K,C].map((s,i)=>[['主梁','鋼柱','檁條'][i],fmt(lengths[i]),fmt(s.mass),fmt(mass[i])]))+
+ '<p class="pad">合計 '+fmt(total)+' kg ／ '+(v.price===null?'單價待填':fmt(total*v.price,0)+' 元')+' ／ '+(v.capacity?fmt(total/v.capacity)+' kg/kWp':'容量待填')+'。檁條按水平分擔寬度向上取整，共 '+lines+' 排，未計搭接、副梁、斜撐、接頭、基礎與損耗。</p></article>'+
+ '<article><h2>計算邊界</h2><p class="pad">主梁按水平投影各跨獨立簡支，最大分擔寬度 '+fmt(Math.max(...yw),3)+' m（相鄰 Y 跨各取一半）。檁條按輸入分擔寬度，另計自重時以單重除以該寬度等效分攤。用量按排數估算。D 分別加長期、施工、下壓或減風吸，未因數化。M=wL²/8，V=wL/2，δ=5|w|L⁴/(384EI)，E=200000 MPa。未分析水平力、耐震、法規載重組合、屋脊剛度及連續效應。僅供比較，不可用於施工定案。<br>輸入跨距（m） X '+X.join(' / ')+' · Y '+Y.join(' / ')+' · C '+P.join(' / ')+'</p></article>';
+}
+function draw(v) {
         const canvas = $("drawing"),
           ctx = canvas.getContext("2d");
         const w = canvas.clientWidth,
@@ -1252,11 +1195,8 @@ ${stat("理論風速動壓", fmt(0.0006125 * v.speed ** 2, 3), "kPa")}<p>0.5 × 
         ctx.scale(2, 2);
         $("spacing").textContent = "";
         if (!v) return;
-        const { x, y, height, angle, roof } = v;
-        const z = (a) =>
-          height +
-          (roof ? a : Math.min(a, x - a)) * Math.tan((angle * Math.PI) / 180);
-        const peak = z(roof ? x : x / 2);
+        const {X,Y,height,angle,roof}=v, x=sum(X),y=sum(Y),k=Math.tan(angle*Math.PI/180);
+        const peak=height+k*(roof?x:Math.max(...X)/2);
         const project = (a, b, c) =>
           view === 1
             ? [a, -b]
@@ -1311,92 +1251,93 @@ ${stat("理論風速動壓", fmt(0.0006125 * v.speed ** 2, 3), "kPa")}<p>0.5 × 
           ctx.fillText(label, 0, 4);
           ctx.restore();
         };
-        const count = Math.min(100, Math.max(2, Math.round(x / v.width)));
-        const stations = roof ? [0, x] : [0, x / 2, x];
-        for (const b of view === 2 ? [0] : [y, 0]) {
-          if (view !== 1)
-            for (const a of [0, x]) {
-              const foot = point(a, b, 0);
-              ctx.fillStyle = "#abbccd";
-              ctx.fillRect(foot[0] - 9, foot[1] - 2, 18, 6);
-              bar(
-                foot,
-                point(a, b, z(a)),
-                "#344e68",
-                Math.min(14, 3 + hProfiles[v.col].h / 70),
-              );
+        const ax=nodes(X),ay=nodes(Y),top=a=>height+(roof?a*k:0);
+        for(const b of view===2?[0]:[...ay].reverse()){
+          for(const a of ax)if(view!==1)bar(point(a,b,0),point(a,b,top(a)),'#344e68',4);
+          for(const [i,l] of X.entries()){
+            const a=ax[i],end=ax[i+1],mid=a+l/2;
+            const z=t=>roof?top(t):height+Math.min(t-a,end-t)*k;
+            for(const t of [a,mid])bar(point(t,b,z(t)),point(t+l/2,b,z(t+l/2)),'#2563ce',4);
+            if(b===0&&view!==2){
+              const n=Math.min(60,Math.ceil(l/v.width));
+              for(let j=0;j<=n;j++){
+                const t=a+l*j/n;
+                bar(point(t,0,z(t)),point(t,y,z(t)),'#009880',1.5);
+              }
             }
-          for (let j = 1; j < stations.length; j++) {
-            const a = stations[j - 1],
-              d = stations[j];
-            bar(
-              point(a, b, z(a)),
-              point(d, b, z(d)),
-              "#2563ce",
-              Math.min(15, 3 + hProfiles[v.beam].h / 65),
-            );
           }
         }
-        for (let i = 0; i < count; i++) {
-          const a = ((i + 0.5) * x) / count;
-          const p = point(a, 0, z(a)),
-            q = point(a, y, z(a));
-          if (view === 2) {
-            ctx.fillStyle = "#008975";
-            ctx.fillRect(p[0] - 3, p[1] - 9, 6, 7);
-          } else
-            bar(
-              [p[0], p[1] - 4],
-              [q[0], q[1] - 4],
-              "#008975",
-              1.5 + cProfiles[v.purlin].t * 0.65,
-            );
-        }
-        dim(point(0, 0, 0), point(x, 0, 0), "X " + x + " m", 0, 24);
-        if (view !== 2)
-          dim(point(x, 0, 0), point(x, y, 0), "Y " + y + " m", 26, 8);
-        if (view !== 1)
-          dim(point(0, 0, 0), point(0, 0, height), height + " m", -26, 0);
-        $("spacing").textContent = roof
-          ? "單斜 " + angle + "°"
-          : "雙斜 " + angle + "°";
-      }
-      function update() {
-        showProperties();
-        const v = {};
-        for (const el of $("settings").elements) {
-          if (!el.checkValidity()) {
-            $("checks").innerHTML =
-              '<div class="bad">請檢查「' +
-              el.closest("label").firstChild.textContent +
-              "」輸入範圍 " +
-              el.min +
-              " ～ " +
-              el.max +
-              "</div>";
-            $("results").replaceChildren();
-            draw(null);
-            return;
-          }
-          v[el.id] = el.value === "" ? null : Number(el.value);
-        }
-        draw(v);
-        render(v, calculate(v));
-      }
-      $("settings").oninput = () => {
-        $("state").textContent = "已調整參數";
-        update();
-      };
-      $("settings").onsubmit = (e) => e.preventDefault();
-      $("custom").onclick = () => {
-        $("x").readOnly = $("y").readOnly = $("roof").disabled = false;
-        $("custom").hidden = true;
-        $("state").textContent = "自訂構架";
-        $("x").focus();
-      };
-      $("reset").onclick = reset;
-      $("preset").onchange = reset;
-      const buttons = [...$("views").children];
+        dim(point(0,0,0),point(x,0,0),'X '+fmt(x)+' m',0,23);
+        if(view!==2)dim(point(x,0,0),point(x,y,0),'Y '+fmt(y)+' m',20,0);
+        $('spacing').textContent=X.length+' × '+Y.length+' 跨 · 最高 '+fmt(peak)+' m · 檁條示意';
+}
+function update(){
+ valid=false;
+ showProperties(); compare();
+ const v={};
+ $('support').readOnly=$('link').value==='0';
+ if($('support').readOnly)$('support').value=$('y').value;
+ $('fy').readOnly=$('grade').value==='0';
+ if($('fy').readOnly)$('fy').value=250;
+ function invalid(t){
+  $('checks').innerHTML='<div class="bad"></div>';
+  $('checks').firstChild.textContent=t;
+  $('metrics').replaceChildren();$('results').replaceChildren();draw(null);
+ }
+ for(const e of $('settings').elements){
+  if(!e.checkValidity())return invalid('請確認 '+e.closest('label').firstChild.textContent+' 的輸入值');
+  if(e.type==='text'){
+   const ls=spans(e.value);
+   if(ls.length>30||ls.some(l=>!(l>=.2&&l<=60)))return invalid('跨距格式錯誤，每跨 0.2～60 m，請以逗號分隔');
+   v[{x:'X',y:'Y',support:'P'}[e.id]]=ls;
+  }else v[e.id]=e.value===''?null:Number(e.value);
+ }
+ draw(v);render(v);valid=true;
+}
+$('settings').oninput=e=>{
+ if(e.target.id==='grade')$('fy').value='';
+ if(e.target.id==='cg')$('cfy').value='';
+ $('state').textContent='已調整參數';update()
+};
+$('settings').onsubmit=e=>e.preventDefault();
+function unlock(){
+ $('x').readOnly=$('y').readOnly=$('roof').disabled=false;
+ $('custom').hidden=true;$('state').textContent='自訂柱網';
+}
+$('custom').onclick=()=>{unlock();$('x').focus()};
+$('reset').onclick=reset;$('preset').onchange=reset;
+const fields=()=>[...$('settings').elements];
+$('save').onclick=()=>{
+ if(!valid)return alert('請先修正輸入格式');
+ const data={version:'steel-2.0',fields:Object.fromEntries(fields().map(e=>[e.id,e.value]))};
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ a.download='steel-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ try{
+ const d=JSON.parse(await e.target.files[0].text());
+ if(d.version!=='steel-2.0'||fields().some(el=>{
+  const c=el.cloneNode(true),a=d.fields[el.id];
+  c.disabled=false;c.readOnly=false;c.value=a;
+  if(c.type==='text'){
+   const ls=spans(a);if(ls.length>30||ls.some(l=>!(l>=.2&&l<=60)))return true;
+  }
+  return typeof a!=='string'||a!==c.value||!c.checkValidity();
+ }))throw Error();
+ fields().forEach(el=>el.value=d.fields[el.id]);unlock();update();$('state').textContent='已載入自訂方案';
+ }catch{alert('無法載入，請選取 V2.0 方案 JSON。')}
+ e.target.value='';
+};
+function panels(all){
+ [...document.querySelectorAll('#settings details')].forEach((el,i)=>el.open=all||i<2);
+ $('quick').classList.toggle('active',!all);
+ $('advanced').classList.toggle('active',all);
+}
+$('quick').onclick=()=>panels(false);
+$('advanced').onclick=()=>panels(true);
+const buttons = [...$("views").children];
       buttons.forEach(
         (button, i) =>
           (button.onclick = () => {
@@ -1420,3 +1361,4 @@ ${stat("理論風速動壓", fmt(0.0006125 * v.speed ** 2, 3), "kPa")}<p>0.5 × 
     </script>
   </body>
 </html>
+
